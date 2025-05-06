@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./nginx/logs:/var/log/nginx
+    depends_on:
+      - wordpress
+      - webapp
+    networks:
+      - intireality_net
+
+  wordpress:
+    image: wordpress:latest
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wp_user
+      WORDPRESS_DB_PASSWORD: wp_password
+    volumes:
+      - ./boutique:/var/www/html
+    networks:
+      - intireality_net
+
+  webapp:
+    build: ./webapp
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./webapp:/app
+    networks:
+      - intireality_net
+
+  db:
+    image: mysql:5.7
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wp_user
+      MYSQL_PASSWORD: wp_password
+    volumes:
+      - ./db:/var/lib/mysql
+    networks:
+      - intireality_net
+
+networks:
+  intireality_net:
+    driver: bridge
