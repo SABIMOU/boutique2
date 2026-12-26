@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modèle 3D - IntiReality</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f2f2ef; color: #222; }
+    model-viewer { width: 100vw; height: 100vh; }
+    p { position: fixed; inset: auto 0 16px; margin: 0; text-align: center; font-size: 14px; pointer-events: none; }
+    .seul { position: static; padding: 40vh 24px 0; pointer-events: auto; }
+    a { color: #0b5cad; }
+  </style>
+</head>
+<body>
+  {% if format == "glb" %}
+  <script type="module" src="{{ url_for('static', filename='model-viewer.min.js') }}"></script>
+  <model-viewer src="{{ url_for('output', nom=fichier) }}" alt="Modèle 3D" camera-controls ar shadow-intensity="1"></model-viewer>
+  <p>Fais glisser pour tourner le modèle.</p>
+  {% else %}
+  <p class="seul"><a rel="ar" href="{{ url_for('output', nom=fichier) }}">Ouvrir le modèle USDZ</a><br>Ce format s'affiche sur iPhone et iPad.</p>
+  {% endif %}
+</body>
+</html>

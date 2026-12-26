@@ -1,52 +1,58 @@
-version: '3.8'
-
 services:
   nginx:
     image: nginx:alpine
     ports:
-      - "80:80"
-      - "443:443"
+      - "${HTTP_PORT:-8080}:80"
     volumes:
-      - ./nginx/conf.d:/etc/nginx/conf.d
-      - ./nginx/logs:/var/log/nginx
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
     depends_on:
       - wordpress
-      - webapp
-    networks:
-      - intireality_net
+      - api
+    restart: unless-stopped
 
   wordpress:
-    image: wordpress:latest
+    image: wordpress:6-apache
     environment:
       WORDPRESS_DB_HOST: db
-      WORDPRESS_DB_USER: wp_user
-      WORDPRESS_DB_PASSWORD: wp_password
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:?à définir dans .env}
     volumes:
-      - ./boutique:/var/www/html
-    networks:
-      - intireality_net
+      - wordpress:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
 
-  webapp:
-    build: ./webapp
+  api:
+    build: ./api
+    environment:
+      API_TOKEN: ${API_TOKEN:?à définir dans .env}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
     ports:
-      - "5000:5000"
+      # L'envoi de modèles n'est joignable que depuis cette machine.
+      - "127.0.0.1:5000:5000"
     volumes:
-      - ./webapp:/app
-    networks:
-      - intireality_net
+      - modeles:/data
+    restart: unless-stopped
 
   db:
-    image: mysql:5.7
+    image: mariadb:11
     environment:
-      MYSQL_ROOT_PASSWORD: root_password
-      MYSQL_DATABASE: wordpress
-      MYSQL_USER: wp_user
-      MYSQL_PASSWORD: wp_password
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${DB_PASSWORD:?à définir dans .env}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
     volumes:
-      - ./db:/var/lib/mysql
-    networks:
-      - intireality_net
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
 
-networks:
-  intireality_net:
-    driver: bridge
+volumes:
+  db:
+  wordpress:
+  modeles:
