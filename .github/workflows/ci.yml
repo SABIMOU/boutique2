@@ -14,6 +14,7 @@ jobs:
       - run: python -m pytest
   docker:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env: { DB_PASSWORD: essai, API_TOKEN: essai }
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +23,9 @@ jobs:
         run: |
           printf 'v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n' > /tmp/triangle.obj
           page=$(curl -sf --retry 10 --retry-all-errors -H "Authorization: Bearer essai" -F file=@/tmp/triangle.obj localhost:5000/upload | jq -r .viewer_url)
-          curl -sf "$page" | grep -q model-viewer
-          curl -sfL --retry 10 --retry-all-errors localhost:8080 | grep -qi wordpress
+          curl -sf "$page" -o /tmp/page.html
+          grep -q model-viewer /tmp/page.html
+          curl -sfL --retry 5 --retry-all-errors --max-time 60 localhost:8080 -o /tmp/accueil.html
+          grep -qi wordpress /tmp/accueil.html
       - if: failure()
         run: docker compose logs
